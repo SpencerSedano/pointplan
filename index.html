@@ -356,7 +356,10 @@ form:not(.exp) .onlyexp{display:none!important}form.exp .nostop{display:none!imp
  .maplegend{bottom:calc(12px + env(safe-area-inset-bottom))}
  .leaflet-control-zoom{display:none}
  .mapfab{display:inline-flex;position:fixed;z-index:800;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-color:var(--ink);min-height:48px;padding:0 20px;box-shadow:0 8px 24px rgba(0,0,0,.28);zoom:var(--z,1)}
- body.mapopen .mapfab,body[data-tab=budget] .mapfab,body[data-tab=check] .mapfab,body.notrip .mapfab{display:none}
+ body.mapopen .mapfab{z-index:1000;bottom:calc(var(--fabUp, 0px) + 18px + env(safe-area-inset-bottom))}
+ body.mapopen .mapback,body.mapopen .maplegend{display:none!important}
+ body.mapopen .maptop{left:0}body.mapopen .mapdays{padding-left:10px;justify-content:center}
+ body[data-tab=budget] .mapfab,body[data-tab=check] .mapfab,body.notrip .mapfab{display:none}
  .panel{padding-bottom:96px}
  .mk .lb{max-width:150px}
 }
@@ -437,7 +440,7 @@ form:not(.exp) .onlyexp{display:none!important}form.exp .nostop{display:none!imp
     <div class="mapnote" id="mapnote">Map data: Natural Earth, GeoNames</div></div>
   </section>
 </main>
-<button class="btn mapfab" id="mapOpen" aria-label="Show map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>Map</button>
+<button class="btn mapfab" id="mapOpen" aria-label="Show map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span>Map</span></button>
 
 <div class="pickbar" id="pickbar"><span>Tap the map to set this stop's location</span><button class="btn" id="pickCancel">Cancel</button></div>
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastBtn">Undo</button></div>
@@ -1174,27 +1177,31 @@ function highlight(scroll){ select(S.sel, scroll); }
 /* phone map: open full screen, back to the list, and a card for the tapped stop */
 const phone = matchMedia('(max-width:900px)');
 const mapOpen = () => document.body.classList.contains('mapopen');
+const MAPICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>',
+  LISTICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>';
+function setFab(open){ const b = $('#mapOpen'); b.innerHTML = (open ? LISTICON : MAPICON) + `<span>${open ? 'List' : 'Map'}</span>`; b.setAttribute('aria-label', open ? 'Back to the list' : 'Show map'); if(!open) b.style.removeProperty('--fabUp'); }
 function openMap(){
-  if(mapOpen()) return; document.body.classList.add('mapopen');
+  if(mapOpen()) return; document.body.classList.add('mapopen'); setFab(true);
   try { history.pushState({ppmap: 1}, ''); } catch(e){}
   requestAnimationFrame(() => { map.invalidateSize(); renderMap(true); renderMapSel(); });
 }
 function closeMap(fromHistory){
-  if(!mapOpen()) return; document.body.classList.remove('mapopen'); $('#mapSel').hidden = true;
+  if(!mapOpen()) return; document.body.classList.remove('mapopen'); $('#mapSel').hidden = true; setFab(false);
   if(!fromHistory && history.state?.ppmap){ try { history.back(); } catch(e){} }
   if(S.sel) setTimeout(() => document.querySelector(`.stop[data-id="${S.sel}"]`)?.scrollIntoView({block:'center'}), 30);
 }
 addEventListener('popstate', () => closeMap(true));
-$('#mapOpen').onclick = openMap; $('#mapClose').onclick = () => closeMap();
+$('#mapOpen').onclick = () => mapOpen() ? closeMap() : openMap(); $('#mapClose').onclick = () => closeMap();
 phone.addEventListener('change', () => { if(!phone.matches) closeMap(); requestAnimationFrame(() => map.invalidateSize()); });
 function renderMapSel(){
   const box = $('#mapSel'), it = S.sel && S.items.find(i => i.id === S.sel);
-  if(!phone.matches || !mapOpen() || !it){ box.hidden = true; return; }
+  if(!phone.matches || !mapOpen() || !it){ box.hidden = true; $('#mapOpen').style.removeProperty('--fabUp'); return; }
   const num = seqMap().get(it.id), c = CATS[it.category] || CATS.other, days = tripDays();
   box.innerHTML = `<div class="dot" style="--c:${stopColor(it)}">${num || ''}</div><div><h3>${esc(it.title)}</h3>
     <div class="meta"><span>${it.date ? 'Day ' + (days.indexOf(it.date) + 1) : 'Unscheduled'}${it.time ? ' · ' + fmtTime(it.time) : ''}</span><span>${icon(it.category)}${esc(c[0].split(' ')[0])}</span>${it.place ? `<span>${esc(it.place)}</span>` : ''}</div></div>
     <div class="acts"><button class="btn" data-ms="list">Show in list</button>${S.canWrite ? `<button class="btn primary" data-ms="edit">Edit</button>` : ''}</div>`;
   box.hidden = false;
+  requestAnimationFrame(() => $('#mapOpen').style.setProperty('--fabUp', box.offsetHeight + 12 + 'px'));
 }
 $('#mapSel').addEventListener('click', e => { const b = e.target.closest('[data-ms]'); if(!b) return; const id = S.sel;
   if(b.dataset.ms === 'list') closeMap(); else { closeMap(); openItem(S.items.find(i => i.id === id)); } });
