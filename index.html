@@ -224,11 +224,6 @@ button.fact{cursor:pointer;font:inherit;font-size:14px;color:var(--ink2)}button.
 .drow{display:grid;grid-template-columns:22px minmax(0,1fr) auto 92px;gap:10px;align-items:center;padding:8px 0;border-top:1px dashed var(--line);font-size:14px;cursor:pointer}
 .drow input{width:18px;height:18px;accent-color:var(--ink)}.drow small{color:var(--muted);margin-left:8px}.drow .num{text-align:right}
 .drow.off{color:var(--muted)}.drow.off b{font-weight:500}
-.drow .num small{display:block;margin:0;font-size:11.5px}
-.tollhead{margin-top:20px;padding-top:14px;border-top:1px solid var(--line)}
-.pricefind{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-4px 0 12px}
-.pricefind .btn{font-size:13px;padding:6px 12px}.pricefind .hint{margin:0;flex-basis:100%}
-#pasteBox{width:100%;min-height:90px;margin:0 0 12px;font:inherit;font-size:14px;padding:10px;border:1px dashed var(--blue2);border-radius:12px;background:var(--card);color:var(--ink)}
 .drivetot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding:10px 0 4px;font-size:15px}
 .drivetot small{color:var(--muted)}
 .drive > .btn{margin-top:6px}
@@ -479,9 +474,6 @@ form:not(.exp) .onlyexp{display:none!important}form.exp .nostop{display:none!imp
     <label class="f">× Qty<input name="qty" inputmode="numeric" placeholder="1"></label>
   </div>
   <div class="convhint" id="convHint"></div>
-  <div class="pricefind"><button type="button" class="btn" id="askPrice">✦ Ask Claude for price</button><button type="button" class="btn" id="pastePrice">Paste price</button>
-    <p class="hint" id="priceHint">Opens Claude with this stop already described. Copy its answer, come back and tap Paste price.</p></div>
-  <textarea id="pasteBox" hidden placeholder="Paste Claude’s answer here"></textarea>
   <div class="grid3">
     <label class="f">Status<select name="status"><option value="idea">Idea</option><option value="planned">Planned</option><option value="booked">Booked</option><option value="paid">Paid</option></select></label>
   </div>
@@ -791,7 +783,7 @@ function renderTripBar(){
     ppl > 1 ? `<button class="fact" data-act="${S.canWrite ? 'settings' : ''}" data-focus="people" title="${S.canWrite ? 'Change travelers' : ''}">${FI.ppl}<b>${ppl}</b> travelers</button>` : '',
     `<button class="fact ${b && total > b ? 'over' : ''}" data-act="budget" title="Open the budget">${FI.money}<b class="num">${money(total)}</b>${b ? ` of ${money(b)}` : ''}${ppl > 1 ? ` · ${money(total / ppl)} each` : ''}</button>`,
     `<button class="fact" data-act="stops" title="Show all stops">${FI.pin}<b>${its.filter(i => !i.expense).length}</b> stops</button>`,
-    driveCfg(t).on ? (() => { const sm = driveSummary(); return `<button class="fact" data-act="gobudget" title="Driving and fuel estimate">${FI.car}<b class="num">${Math.round(sm.kmTot).toLocaleString()} km</b> · fuel ${money(sm.cost, sm.cfg.cur)}${sm.toll ? ` · tolls ${money(sm.toll, 'JPY')}` : ''}</button>`; })() : '',
+    driveCfg(t).on ? (() => { const sm = driveSummary(); return `<button class="fact" data-act="gobudget" title="Driving and fuel estimate">${FI.car}<b class="num">${Math.round(sm.kmTot).toLocaleString()} km</b> · fuel ${money(sm.cost, sm.cfg.cur)}</button>`; })() : '',
     when ? `<button class="fact" data-act="check" title="Open the checklist">${FI.clock}${when}</button>` : ''].join('');
 }
 function renderDays(){
@@ -914,9 +906,7 @@ async function updateRates(){
 /* ---------- driving distance and fuel ---------- */
 const ROUTES = ls.get('routes') || {};
 const rkey = (a, b) => `${a.lat.toFixed(4)},${a.lng.toFixed(4)};${b.lat.toFixed(4)},${b.lng.toFixed(4)}`;
-const DRIVE_DEF = t => { const jp = 'JPY' in (t.rates || {}) || t.currency === 'JPY'; return {on:false, kmL:15, price: jp ? 170 : (t.currency === 'TWD' ? 29 : 1.5), cur: jp ? 'JPY' : t.currency, days:null, tolls:true}; };
-// toll estimates only exist for Japan so far; other countries need their own rules
-const tollLand = (t = trip()) => 'JPY' in (t.rates || {}) || t.currency === 'JPY';
+const DRIVE_DEF = t => { const jp = 'JPY' in (t.rates || {}) || t.currency === 'JPY'; return {on:false, kmL:15, price: jp ? 170 : (t.currency === 'TWD' ? 29 : 1.5), cur: jp ? 'JPY' : t.currency, days:null}; };
 const driveCfg = (t = trip()) => ({...DRIVE_DEF(t), ...(t.drive || {})});
 // every leg between consecutive stops with a location; flights are not driven
 function driveLegs(){
@@ -930,49 +920,33 @@ function defaultDriveDays(legs){
   const days = [...new Set(legs.map(l => l.day))];
   return Object.fromEntries(days.map(d => [d, pick ? d >= pick.date && (!ret || d <= ret.date) : true]));
 }
-function legKm(l){ const r = ROUTES[rkey(l.a, l.b)]; return r ? {km: r.km, min: r.min, road: true, tk: r.tk} : {km: km(l.a, l.b) * 1.3, road: false}; }
-// Japan expressway fee, ordinary car: (150 yen per use + 24.6 yen/km, 25% off 100-200 km, 30% off beyond 200 km) x 1.10 tax, rounded to 10 yen.
-// Standard rate only: no ETC discounts, urban sections or flat-fee city expressways.
-function jpToll(k){ if(k < 1) return 0; const d = 24.6 * Math.min(k, 100) + 24.6 * .75 * Math.max(0, Math.min(k, 200) - 100) + 24.6 * .7 * Math.max(0, k - 200); return Math.round((150 + d) * 1.1 / 10) * 10; }
-const legToll = l => (l.tk || []).reduce((s, k) => s + jpToll(k), 0);
-const legTollKm = l => (l.tk || []).reduce((s, k) => s + k, 0);
+function legKm(l){ const r = ROUTES[rkey(l.a, l.b)]; return r ? {km: r.km, min: r.min, road: true} : {km: km(l.a, l.b) * 1.3, road: false}; }
 function driveSummary(){
   const t = trip(), cfg = driveCfg(t), legs = driveLegs(), def = defaultDriveDays(legs), on = d => (cfg.days && d in cfg.days) ? cfg.days[d] : def[d];
   const days = [...new Set(legs.map(l => l.day))].map(d => { const ls_ = legs.filter(l => l.day === d).map(l => ({...l, ...legKm(l)}));
-    return {d, on: on(d), legs: ls_, km: ls_.reduce((s, l) => s + l.km, 0), est: ls_.some(l => !l.road), toll: ls_.reduce((s, l) => s + legToll(l), 0), tkm: ls_.reduce((s, l) => s + legTollKm(l), 0), tmiss: ls_.some(l => !l.tk)}; });
+    return {d, on: on(d), legs: ls_, km: ls_.reduce((s, l) => s + l.km, 0), est: ls_.some(l => !l.road)}; });
   const kmTot = days.filter(x => x.on).reduce((s, x) => s + x.km, 0), litres = kmTot / (+cfg.kmL || 15), cost = litres * (+cfg.price || 0);
-  const tolls = tollLand(t) && cfg.tolls !== false, on_ = days.filter(x => x.on);
-  return {cfg, days, kmTot, litres, cost, est: days.some(x => x.on && x.est), missing: legs.filter(l => !ROUTES[rkey(l.a, l.b)]).length,
-    tolls, toll: tolls ? on_.reduce((s, x) => s + x.toll, 0) : 0, tkm: on_.reduce((s, x) => s + x.tkm, 0), tmiss: tolls && on_.some(x => x.tmiss)};
+  return {cfg, days, kmTot, litres, cost, est: days.some(x => x.on && x.est), missing: legs.filter(l => !ROUTES[rkey(l.a, l.b)]).length};
 }
 let routing = false; const TRIED = new Set();
-// km driven on each stretch of expressway in a leg (OpenStreetMap road names: 自動車道, 高速, E-numbers). Short ramps between keep one stretch.
-function expressRuns(steps){
-  const isX = st => /(^|;\s*)E\d/.test(st.ref || '') || /自動車道|高速|有料道路|expressway/i.test(st.name || '');
-  const runs = []; let cur = 0, gap = 0;
-  steps.forEach(st => { if(isX(st)){ cur += st.distance + gap; gap = 0; } else if(cur){ gap += st.distance; if(gap > 2000){ runs.push(cur); cur = 0; gap = 0; } } });
-  if(cur) runs.push(cur);
-  return runs.map(m => +(m / 1000).toFixed(1)).filter(k => k >= 1);
-}
 async function fetchRoutes(){
   if(routing || !canFetch() || !navigator.onLine) return; const t = trip(); if(!t || !driveCfg(t).on) return;
-  const needT = tollLand(t) && driveCfg(t).tolls !== false;
-  const legs = driveLegs().filter(l => { const r = ROUTES[rkey(l.a, l.b)]; return (!r || (needT && !r.tk)) && !TRIED.has(rkey(l.a, l.b)); }); if(!legs.length) return;
+  const legs = driveLegs().filter(l => !ROUTES[rkey(l.a, l.b)] && !TRIED.has(rkey(l.a, l.b))); if(!legs.length) return;
   legs.forEach(l => TRIED.add(rkey(l.a, l.b)));
   // chain legs that share stops so one request covers several legs (OSRM public server: about 1 request per second)
   const chains = []; legs.forEach(l => { const c = chains[chains.length - 1]; if(c && c[c.length - 1].b === l.a && c.length < 20) c.push(l); else chains.push([l]); });
   routing = true; let done = 0;
   for(const c of chains){
     const pts = [c[0].a, ...c.map(l => l.b)].map(p => `${p.lng.toFixed(5)},${p.lat.toFixed(5)}`).join(';');
-    try { const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${pts}?overview=false&steps=true`); const d = await r.json();
-      if(d.code === 'Ok') d.routes[0].legs.forEach((g, k) => { ROUTES[rkey(c[k].a, c[k].b)] = {km: +(g.distance / 1000).toFixed(1), min: Math.round(g.duration / 60), tk: expressRuns(g.steps || [])}; });
+    try { const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${pts}?overview=false`); const d = await r.json();
+      if(d.code === 'Ok') d.routes[0].legs.forEach((g, k) => { ROUTES[rkey(c[k].a, c[k].b)] = {km: +(g.distance / 1000).toFixed(1), min: Math.round(g.duration / 60)}; });
     } catch(e){}
     done += c.length; $('#sync').textContent = `Measuring road distances… ${done}/${legs.length}`;
     await new Promise(r => setTimeout(r, 1100));
   }
   ls.set('routes', ROUTES); routing = false; if(S.mode === 'local') showSync(); else $('#sync').textContent = 'Saved to your planner'; render();
 }
-function saveDrive(patch){ const t = trip(); Store.saveTrip({...t, drive: {...driveCfg(t), ...patch}}); if(patch.on || patch.tolls) setTimeout(fetchRoutes, 50); }
+function saveDrive(patch){ const t = trip(); Store.saveTrip({...t, drive: {...driveCfg(t), ...patch}}); if(patch.on) fetchRoutes(); }
 function driveHTML(){
   const t = trip(), sm = driveSummary(), cfg = sm.cfg, days = tripDays(), H = t.currency;
   const head = `<div class="ledhead"><h3>Driving &amp; fuel 油錢估算</h3><label class="sw" title="Estimate driving distance and fuel"><input type="checkbox" data-drive="on" ${cfg.on ? 'checked' : ''} ${S.canWrite ? '' : 'disabled'}><i></i></label></div>`;
@@ -982,15 +956,11 @@ function driveHTML(){
     <div class="drivecfg"><label>Fuel use<span><input data-drive="kmL" inputmode="decimal" value="${esc(cfg.kmL)}"> km/L</span></label>
       <label>Regular fuel price<span><input data-drive="price" inputmode="decimal" value="${esc(cfg.price)}"><select data-drive="cur">${tripCurs(t).map(c => `<option ${c === fuelC ? 'selected' : ''}>${c}</option>`).join('')}</select> per L</span></label></div>
     ${sm.days.length ? sm.days.map(x => `<label class="drow ${x.on ? '' : 'off'}"><input type="checkbox" data-driveday="${x.d}" ${x.on ? 'checked' : ''}><span><b>Day ${days.indexOf(x.d) + 1}</b> · ${fmtDay(x.d, {weekday:'short', month:'numeric', day:'numeric'})}<small>${x.legs.length} leg${x.legs.length === 1 ? '' : 's'}</small></span>
-      <span class="num">${x.est ? '≈ ' : ''}${Math.round(x.km)} km${sm.tolls && x.tkm ? `<small>${Math.round(x.tkm)} km expressway</small>` : ''}</span><span class="num">${x.on ? money(x.km / (+cfg.kmL || 15) * (+cfg.price || 0), fuelC) : '–'}${x.on && sm.tolls && x.toll ? `<small>+ toll ${money(x.toll, 'JPY')}</small>` : ''}</span></label>`).join('')
+      <span class="num">${x.est ? '≈ ' : ''}${Math.round(x.km)} km</span><span class="num">${x.on ? money(x.km / (+cfg.kmL || 15) * (+cfg.price || 0), fuelC) : '–'}</span></label>`).join('')
       : '<p class="hint">Add locations to your stops to measure the distances.</p>'}
     <div class="drivetot"><span><b class="num">${Math.round(sm.kmTot).toLocaleString()} km</b> driven · ${sm.litres.toFixed(1)} L</span><span><b class="num">${money(sm.cost, fuelC)}</b>${fuelC !== H && inH != null ? ` <small>≈ ${money(inH)}</small>` : ''}</span></div>
     <p class="hint">${legsNote} Untick days you won’t drive. Fuel price is a guess: change it to today’s price.</p>
-    <button class="btn needw" data-act="fuelbudget">${tripItems().some(i => i.id === t.id + '-fuel') ? 'Update' : 'Add'} fuel estimate in the budget sheet</button>
-    ${tollLand(t) ? `<div class="ledhead tollhead"><h3>Expressway tolls 高速料金</h3><label class="sw" title="Estimate Japan expressway tolls"><input type="checkbox" data-drive="tolls" ${sm.tolls ? 'checked' : ''} ${S.canWrite ? '' : 'disabled'}><i></i></label></div>
-      ${sm.tolls ? `<div class="drivetot"><span><b class="num">${Math.round(sm.tkm)} km</b> on expressways</span><span><b class="num">${money(sm.toll, 'JPY')}</b>${H !== 'JPY' && conv(sm.toll, 'JPY', H) != null ? ` <small>≈ ${money(conv(sm.toll, 'JPY', H))}</small>` : ''}</span></div>
-      <p class="hint">${sm.tmiss ? (canFetch() ? 'Some tolls appear once road routes load. ' : 'Tolls need road routes, which load on the GitHub version. ') : ''}Standard ordinary-car rate (150 yen per use + 24.6 yen/km, tax included), assuming you take the expressways the router picks. ETC discounts, city expressways and toll-free sections aren’t counted, so check the real fee on the NEXCO site before you go.</p>
-      <button class="btn needw" data-act="tollbudget">${tripItems().some(i => i.id === t.id + '-toll') ? 'Update' : 'Add'} toll estimate in the budget sheet</button>` : '<p class="hint">Turn on to estimate Japan expressway fees from the km you drive on them.</p>'}` : ''}</div>`;
+    <button class="btn needw" data-act="fuelbudget">${tripItems().some(i => i.id === t.id + '-fuel') ? 'Update' : 'Add'} fuel estimate in the budget sheet</button></div>`;
 }
 
 // phones: the budget sheet as a grouped list (name and date left, amount and its conversion right)
@@ -1248,7 +1218,7 @@ function openItem(it, preset = {}){
   (F.querySelector(`[name=category][value="${d.category || 'other'}"]`) || F.querySelector('[name=category]')).checked = true;
   coords = hasPin(d) ? {lat:d.lat, lng:d.lng} : null; setCoordTxt();
   $('#delItem').hidden = $('#dupItem').hidden = !it;
-  $('#sugg').style.display = 'none'; $('#pasteBox').hidden = true; $('#pasteBox').value = ''; $('#priceHint').textContent = 'Opens Claude with this stop already described. Copy its answer, come back and tap Paste price.';
+  $('#sugg').style.display = 'none';
   updateConv();
   dlg.showModal(); if(!it) F.title.focus();
   itemSnap = formSnap();
@@ -1267,57 +1237,6 @@ $('#cancelItem').onclick = () => dlg.close();
 $('#dupItem').onclick = () => { const it = {...readForm(), id:uid(), created:Date.now(), title: F.title.value.trim() + ' (copy)'}; Store.saveItem(it); dlg.close(); toast('Duplicated'); };
 $('#delItem').onclick = async () => { const it = editing; dlg.close(); Store.delItem(it.id); toast(`Deleted “${it.title}”`, () => Store.saveItem(it)); };
 F.expense.addEventListener('change', () => F.classList.toggle('exp', F.expense.checked));
-/* ---------- price help: ask Claude (free with a Claude plan), then paste the answer back ---------- */
-// the currency of the country you're visiting: the first foreign currency on the trip, else the home one
-const localCur = t => Object.keys(t.rates || {}).find(c => c !== t.currency) || t.currency;
-function stayNights(d){
-  if(!d.date) return 0; const t = trip(), stays = sortItems(tripStops()).filter(i => i.category === 'stay' && i.date > d.date);
-  const until = stays[0]?.date || t.end; if(!until) return 1;
-  return Math.max(1, Math.round((new Date(until) - new Date(d.date)) / 864e5));
-}
-function pricePrompt(){
-  const t = trip(), d = readForm(), ppl = +t.people || 1, c = CATS[d.category] || CATS.other, q = +d.qty || 1, nights = d.category === 'stay' ? stayNights(d) : 0;
-  const when = d.date ? fmtDay(d.date, {weekday:'short', year:'numeric', month:'short', day:'numeric'}) + (d.time ? ' ' + fmtTime(d.time) : '') : (d.span || 'dates not set');
-  return [`I'm planning a trip and need the current price for this. Please search the web.`,
-    `Item: ${d.title || '(no name)'}`, `Type: ${c[0]}`, d.place ? `Place: ${d.place}` : '', `When: ${when}${nights ? `, ${nights} night${nights > 1 ? 's' : ''}` : ''}`,
-    t.start ? `Trip dates: ${fmtDay(t.start, {month:'short', day:'numeric'})} to ${fmtDay(t.end || t.start, {month:'short', day:'numeric', year:'numeric'})}` : '',
-    `Travelers: ${ppl}`, d.notes ? `My notes: ${d.notes.slice(0, 300)}` : '',
-    q > 1 ? `Give the price per person or per unit (I multiply it by ${q}).` : `Give the total price for our group of ${ppl}${nights ? ' for the whole stay' : ''}.`,
-    `Show 2 or 3 options with the price, what's included, and the source link. Give prices in ${localCur(t)}, the local currency, when the source does.`,
-    `End your reply with exactly one line for the option you recommend, in this format:`, `PP-PRICE <number> <3-letter currency code> <source URL>`].filter(Boolean).join('\n');
-}
-$('#askPrice').onclick = () => {
-  if(!F.title.value.trim()){ F.title.focus(); toast('Give the stop a name first'); return; }
-  window.open('https://claude.ai/new?q=' + encodeURIComponent(pricePrompt()), '_blank', 'noopener');
-};
-const PSYM = {'¥':'JPY','円':'JPY','NT$':'TWD','NTD':'TWD','元':'TWD','US$':'USD','$':'USD','€':'EUR','£':'GBP','₩':'KRW','원':'KRW','HK$':'HKD','฿':'THB'};
-function parsePrice(txt){
-  if(!txt) return null;
-  const m = txt.match(/PP-PRICE\s*[:：]?\s*([\d.,]+)\s*([A-Za-z]{3})\s*(<?https?:\/\/[^\s>)]+)?/i);
-  if(m) return {v: parseFloat(m[1].replace(/,/g, '')), cur: m[2].toUpperCase(), url: (m[3] || '').replace(/^</, '')};
-  // fallback: the first amount with a currency, like ¥55,000, NT$2,300 or 55,000 JPY
-  const a = txt.match(/(NT\$|US\$|HK\$|¥|€|£|₩|฿|\$)\s?([\d,]+(?:\.\d+)?)/) || txt.match(/([\d,]+(?:\.\d+)?)\s?(JPY|TWD|NTD|USD|EUR|KRW|HKD|THB|円|元|원)/);
-  if(!a) return null;
-  const sym = /\d/.test(a[1]) ? a[2] : a[1], num = /\d/.test(a[1]) ? a[1] : a[2], url = (txt.match(/https?:\/\/[^\s)>\]]+/) || [''])[0];
-  return {v: parseFloat(num.replace(/,/g, '')), cur: PSYM[sym] || sym.toUpperCase(), url};
-}
-function applyPrice(p){
-  if(!p || isNaN(p.v)) return false;
-  F.price.value = p.v;
-  const sel = $('#curSel'); if(![...sel.options].some(o => o.value === p.cur)) sel.insertAdjacentHTML('beforeend', `<option>${esc(p.cur)}</option>`); sel.value = p.cur;
-  if(p.url && !F.link.value.trim()) F.link.value = p.url;
-  const line = `Price ${money(p.v, p.cur)} from Claude, checked ${new Date().toLocaleDateString('en-CA')}${p.url ? ': ' + p.url : ''}`;
-  F.notes.value = F.notes.value.trim() ? F.notes.value.trim() + '\n' + line : line;
-  $('#pasteBox').hidden = true; $('#pasteBox').value = ''; updateConv();
-  toast(`Price set to ${money(p.v, p.cur)}. Tap Save to keep it.`); return true;
-}
-$('#pastePrice').onclick = async () => {
-  let txt = ''; try { txt = await navigator.clipboard.readText(); } catch(e){}
-  if(applyPrice(parsePrice(txt))) return;
-  const box = $('#pasteBox'); box.hidden = false; box.focus();
-  $('#priceHint').textContent = txt ? 'Couldn’t find a price in what you copied. Paste Claude’s answer in the box.' : 'Paste Claude’s answer in the box below.';
-};
-$('#pasteBox').addEventListener('input', e => { const p = parsePrice(e.target.value); if(p) applyPrice(p); else if(e.target.value.trim()) $('#priceHint').textContent = 'No price found yet. Make sure the PP-PRICE line is included.'; });
 function updateConv(){
   const t = trip(), p = parseFloat(String(F.price.value).replace(/[^0-9.\-]/g, '')) || 0, q = Math.max(1, parseFloat(F.qty.value) || 1), c = F.currency.value, el = $('#convHint');
   if(!t || !p){ el.textContent = ''; return; }
@@ -1683,7 +1602,7 @@ $('#days').onclick = $('#mapDays').onclick = e => { const b = e.target.closest('
 $('#view').addEventListener('submit', e => { if(e.target.id !== 'ckForm') return; e.preventDefault(); const v = $('#ckIn').value.trim(); if(!v) return; saveChecklist([...(trip().checklist || []), {id:uid(), text:v, done:false}]); setTimeout(() => $('#ckIn')?.focus(), 0); });
 $('#view').addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if(a){ ({newtrip:() => openTrip(null), import:() => $('#fileIn').click(), sample:loadSample, expense:() => openItem(null, {expense:true, category:'other', date:''}),
-    fxupdate:updateRates, fxedit:() => openTrip(trip()), fuelbudget:addFuelExpense, tollbudget:addTollExpense})[a.dataset.act](); return; }
+    fxupdate:updateRates, fxedit:() => openTrip(trip()), fuelbudget:addFuelExpense})[a.dataset.act](); return; }
   if(e.target.closest('a')) return;
   const ck = e.target.closest('[data-ck]'); if(ck){ const cl = (trip().checklist || []).map(c => c.id === ck.dataset.ck ? {...c, done: ck.checked} : c); saveChecklist(cl); return; }
   const cd = e.target.closest('[data-ckdel]'); if(cd){ const old = trip().checklist || []; const gone = old.find(c => c.id === cd.dataset.ckdel); saveChecklist(old.filter(c => c !== gone)); toast('Item removed', () => saveChecklist([...(trip().checklist || []), gone])); return; }
@@ -1700,7 +1619,7 @@ $('#view').addEventListener('click', e => {
   const st = e.target.closest('.stop'); if(st){ const id = st.dataset.id; select(S.sel === id ? null : id); } // tap again to deselect; the map never moves
 });
 $('#view').addEventListener('change', e => {
-  const k = e.target.dataset.drive; if(k){ const v = k === 'on' || k === 'tolls' ? e.target.checked : k === 'cur' ? e.target.value : (parseFloat(e.target.value) || 0); saveDrive({[k]: v}); return; }
+  const k = e.target.dataset.drive; if(k){ const v = k === 'on' ? e.target.checked : k === 'cur' ? e.target.value : (parseFloat(e.target.value) || 0); saveDrive({[k]: v}); return; }
   const d = e.target.dataset.driveday; if(d){ const sm = driveSummary(); const days = Object.fromEntries(sm.days.map(x => [x.d, x.on])); days[d] = e.target.checked; saveDrive({days}); }
 });
 $('#tripBar').addEventListener('click', e => {
@@ -1711,13 +1630,6 @@ $('#tripBar').addEventListener('click', e => {
   else if(a === 'check') go('check');
   else if(a === 'stops'){ S.day = 'all'; S.q = ''; const q = $('#q'); if(q) q.value = ''; go('itin'); renderDays(); if(typeof renderMap === 'function') renderMap(true); }
   if(e.target.closest('[data-act="gobudget"]')){ S.tab = 'budget'; ls.set('tab', 'budget'); renderTabs(); renderView(); setTimeout(() => document.querySelector('.drive')?.scrollIntoView({behavior:'smooth', block:'start'}), 50); } });
-function addTollExpense(){
-  const t = trip(), sm = driveSummary(), id = t.id + '-toll', old = S.items.find(i => i.id === id);
-  Store.saveItem({...(old || {created: Date.now(), status:'planned', link:''}), id, tripId:t.id, expense:true, category:'transport', title:'Expressway tolls 高速料金', date:'', time:'', end:'', place:'',
-    span: `${Math.round(sm.tkm)} km`, price: sm.toll, currency:'JPY', qty:1,
-    notes: `Estimate: ${Math.round(sm.tkm)} km on expressways at the standard ordinary-car rate (150 yen per use + 24.6 yen/km, tax included). No ETC discounts.`});
-  toast(old ? 'Toll estimate updated in the budget sheet' : 'Toll estimate added to the budget sheet');
-}
 function addFuelExpense(){
   const t = trip(), sm = driveSummary(), id = t.id + '-fuel', old = S.items.find(i => i.id === id);
   Store.saveItem({...(old || {created: Date.now(), status:'planned', link:''}), id, tripId:t.id, expense:true, category:'transport', title:'Fuel estimate 油錢', date:'', time:'', end:'', place:'',
