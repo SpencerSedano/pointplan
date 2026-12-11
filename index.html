@@ -390,7 +390,7 @@ form:not(.exp) .onlyexp{display:none!important}form.exp .nostop{display:none!imp
  #days .chip i,.mapdays .chip i{position:absolute;top:5px;left:5px;width:6px;height:6px}
  #days .chip .dd,.mapdays .chip .dd{font-size:11px}
  .chip .dw,.chip .dm{display:none}.chip .ds{display:inline}
- .facts{flex-wrap:nowrap;justify-content:center;gap:2px 12px}.fact{border:0;background:none;padding:2px 0;font-size:13px}
+ .facts{flex-wrap:wrap;justify-content:center;gap:0 12px}.fact .fx{display:none}.fact{border:0;background:none;padding:2px 0;font-size:13px}
  .fact[data-act=stops],.fact[data-act=check],.fact[data-focus=people],.fact[data-act=gobudget]{display:none}
  .fact svg{display:none}
  .grid2,.grid3{grid-template-columns:minmax(0,1fr)}
@@ -802,13 +802,17 @@ function renderTripBar(){
   let when = '';
   if(t.start){ const dd = Math.round((pd(t.start) - pd(todayS)) / 864e5); const de = t.end ? Math.round((pd(t.end) - pd(todayS)) / 864e5) : dd;
     when = dd > 0 ? `Leaves in <b>${dd}</b> day${dd === 1 ? '' : 's'}` : de >= 0 ? '<b>Happening now</b>' : 'Completed'; }
-  const sameY = t.end ? t.end.slice(0, 4) === t.start?.slice(0, 4) : true, yr = t.start && (t.end || t.start).slice(0, 4) !== todayS.slice(0, 4) ? {year:'numeric'} : {};
-  const range = t.start ? `${fmtDay(t.start, {month:'short', day:'numeric', ...(sameY ? {} : {year:'numeric'})})}${t.end ? ' – ' + fmtDay(t.end, t.end.slice(0, 7) === t.start.slice(0, 7) ? {day:'numeric', ...yr} : {month:'short', day:'numeric', ...yr}) : ''}` : 'No dates yet';
+  // formatRange shortens it the way each language expects ("Dec 18 – 23", "12月18日至23日"); the year shows only when it isn't this year
+  let range = 'No dates yet';
+  if(t.start){
+    const f = new Intl.DateTimeFormat(LOCALE(), {month:'short', day:'numeric', ...((t.end || t.start).slice(0, 4) !== todayS.slice(0, 4) || (t.end && t.end.slice(0, 4) !== t.start.slice(0, 4)) ? {year:'numeric'} : {})});
+    range = t.end && t.end !== t.start && f.formatRange ? f.formatRange(pd(t.start), pd(t.end)) : f.format(pd(t.start)) + (t.end && t.end !== t.start ? ' – ' + f.format(pd(t.end)) : '');
+  }
   const b = +t.budget || 0, ppl = +t.people || 1;
   el.innerHTML = [
-    `<button class="fact" data-act="${S.canWrite ? 'settings' : ''}" title="${S.canWrite ? 'Change trip dates' : ''}">${FI.cal}<b>${range}</b>${nights != null ? ` · ${nights} night${nights === 1 ? '' : 's'}` : ''}</button>`,
+    `<button class="fact" data-act="${S.canWrite ? 'settings' : ''}" title="${S.canWrite ? 'Change trip dates' : ''}">${FI.cal}<b>${range}</b>${nights != null ? `<span class="fx"> · ${nights} night${nights === 1 ? '' : 's'}</span>` : ''}</button>`,
     ppl > 1 ? `<button class="fact" data-act="${S.canWrite ? 'settings' : ''}" data-focus="people" title="${S.canWrite ? 'Change travelers' : ''}">${FI.ppl}<b>${ppl}</b> travelers</button>` : '',
-    `<button class="fact ${b && total > b ? 'over' : ''}" data-act="budget" title="Open the budget">${FI.money}<b class="num">${money(total)}</b>${b ? ` of ${money(b)}` : ''}${ppl > 1 ? ` · ${money(total / ppl)} each` : ''}</button>`,
+    `<button class="fact ${b && total > b ? 'over' : ''}" data-act="budget" title="Open the budget">${FI.money}<b class="num">${money(total)}</b>${b ? ` of ${money(b)}` : ''}${ppl > 1 ? `<span class="fx"> · ${money(total / ppl)} each</span>` : ''}</button>`,
     `<button class="fact" data-act="stops" title="Show all stops">${FI.pin}<b>${its.filter(i => !i.expense).length}</b> stops</button>`,
     driveCfg(t).on ? (() => { const sm = driveSummary(); return `<button class="fact" data-act="gobudget" title="Driving and fuel estimate">${FI.car}<b class="num">${Math.round(sm.kmTot).toLocaleString()} km</b> · fuel ${money(sm.cost, sm.cfg.cur)}</button>`; })() : '',
     when ? `<button class="fact" data-act="check" title="Open the checklist">${FI.clock}${when}</button>` : ''].join('');
