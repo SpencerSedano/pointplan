@@ -78,6 +78,7 @@ h1,h2,h3{font-family:Inter,system-ui,sans-serif;margin:0;line-height:1.15;letter
 .tabs button[aria-selected=true]{color:var(--bg);background:var(--ink)}
 .days{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding-bottom:4px}
 .chip .dd{color:inherit;opacity:.65;font-weight:500}
+.chip .ds{display:none}
 .days::-webkit-scrollbar{display:none}
 .chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;min-height:36px;padding:0 13px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;color:var(--ink2)}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -159,6 +160,14 @@ h1,h2,h3{font-family:Inter,system-ui,sans-serif;margin:0;line-height:1.15;letter
 .empty .bar{justify-content:center;margin-top:16px}
 .pill{display:inline-flex;align-items:center;border-radius:999px;border:1px solid var(--line);font-size:12px;font-weight:600;padding:3px 10px;background:var(--card);min-height:30px}
 .pill.booked{color:var(--blue2)}.pill.paid{color:var(--ok)}.pill.idea{color:var(--muted);border-style:dashed}
+/* calmer stop rows: title, place, price; the rest shows when a row is open */
+.cic{flex:none;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:5px;color:var(--cc);background:color-mix(in srgb,var(--cc) 12%,transparent)}
+.cic svg{width:12px;height:12px}
+.stop:not(.sel) .price small{display:none}
+.stop.idea:not(.sel){opacity:.6}
+.stt.booked,.stt.paid{width:20px;height:20px;padding:0;justify-content:center;font-size:11px}
+.side{flex-direction:row-reverse;align-items:center;gap:8px}
+.more .meta{margin-top:0}
 /* table */
 .scroll{overflow-x:auto}
 table.stack{table-layout:fixed;width:100%}
@@ -189,7 +198,9 @@ tfoot td{font-weight:700;border-bottom:0}
 .ledger th.cat{background:color-mix(in srgb,var(--c) 14%,var(--card));color:var(--ink);text-align:center;border-bottom:1px solid var(--card);width:96px;white-space:normal;cursor:default;font-size:13px}
 .ledger td.nt{color:var(--muted);font-size:13px;max-width:260px}.ledger small{color:var(--muted)}.ledger tfoot th{text-align:left;color:var(--ink);border:0}
 @media(max-width:600px){.ledger th.cat{width:auto}}
-.band .more{display:none}
+.band #newTrip,.band #editTrip,.band #importBtn,.band #exportBtn,.band #setBtn{display:none}
+.band .more{display:inline-flex}
+.sync{font-size:0;gap:0;padding:8px;cursor:default}
 .menu{position:absolute;right:12px;top:54px;z-index:1100;min-width:210px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:6px;display:grid}
 .menu button{border:0;background:none;text-align:left;min-height:46px;padding:0 14px;border-radius:10px;font-size:15px;font-weight:500}
 .menu button:hover,.menu button:focus-visible{background:var(--panel)}
@@ -229,6 +240,15 @@ button.fact{cursor:pointer;font:inherit;font-size:14px;color:var(--ink2)}button.
 .drive > .btn{margin-top:6px}
 .convhint{font-size:13px;color:var(--muted);margin-top:-6px}
 .warnbox{background:light-dark(#fef7e6,#2b2210);color:var(--warn);border-radius:14px;padding:10px 14px;font-size:14px;margin-bottom:12px}
+/* budget summary: one line, one bar */
+.bsum{background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:18px;padding:14px 18px;margin:8px 0 16px;display:grid;gap:10px}
+.bsl{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px}.bsl b{font:700 26px Inter,sans-serif;letter-spacing:-.01em}.bsl span{color:var(--muted);font-size:15px}.bsl small{color:var(--muted);font-size:13px;margin-left:auto}
+.bbar{height:8px;border-radius:8px;background:var(--panel);overflow:hidden}.bbar i{display:block;height:100%;background:var(--ink);border-radius:8px}.bbar.over i{background:var(--coralInk)}
+.bsub{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--muted)}.bsub b{color:var(--ink);font-weight:650}.bsub .over b{color:var(--coralInk)}
+.lnk{border:0;background:none;padding:0;color:var(--blue2);font-weight:600;cursor:pointer}
+.sbd summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between}.sbd summary::-webkit-details-marker{display:none}
+.sbd summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:0 4px 4px 0}.sbd[open] summary::after{transform:rotate(225deg);margin-bottom:-4px}
+.sbd:not([open]){padding-bottom:0}
 /* map */
 .leaflet-container{font:13px Inter,sans-serif;background:var(--water)}
 /* soften the busy street map so the day colours stand out; dark theme gets a dimmed, inverted map */
@@ -364,22 +384,24 @@ form:not(.exp) .onlyexp{display:none!important}form.exp .nostop{display:none!imp
  .mk .lb{max-width:150px}
 }
 @media(max-width:600px){
- .tabs{display:grid;grid-template-columns:repeat(4,1fr);width:100%}.tabs button{padding:0 6px}
- #days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
- #days .chip{flex-direction:column;justify-content:center;gap:0;min-height:44px;padding:4px 4px;border-radius:12px;line-height:1.2;position:relative}
- #days .chip i{position:absolute;top:6px;left:6px;width:6px;height:6px}
- #days .chip .dd{font-size:11px}
+ .tabs{display:grid;grid-template-columns:repeat(3,1fr);width:100%}.tabs button{padding:0 6px}
+ #days,body.mapopen .mapdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+ #days .chip,.mapdays .chip{flex-direction:column;justify-content:center;gap:0;min-height:46px;padding:4px 2px;border-radius:12px;line-height:1.15;position:relative;font-size:15px}
+ #days .chip i,.mapdays .chip i{position:absolute;top:5px;left:5px;width:6px;height:6px}
+ #days .chip .dd,.mapdays .chip .dd{font-size:11px}
+ .chip .dw,.chip .dm{display:none}.chip .ds{display:inline}
+ .facts{flex-wrap:nowrap;justify-content:center;gap:2px 12px}.fact{border:0;background:none;padding:2px 0;font-size:13px}
+ .fact[data-act=stops],.fact[data-act=check],.fact[data-focus=people],.fact[data-act=gobudget]{display:none}
+ .fact svg{display:none}
  .grid2,.grid3{grid-template-columns:minmax(0,1fr)}
- .stop,.h12 .stop{grid-template-columns:44px 24px minmax(0,1fr);gap:0 10px}
- .stop .side{grid-column:3;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;margin-top:4px}.stop .side:not(:has(.stt)):not(:has(.price:not(:empty))){display:none}.stop .price{text-align:left}.price small{display:inline;margin-left:6px}
+ .stop,.h12 .stop{grid-template-columns:44px 24px minmax(0,1fr) auto;gap:0 10px}
+ .stop .side{gap:6px}.stop .side:not(:has(.stt)):not(:has(.price:not(:empty))){display:none}.price small{display:block}
+ .more{grid-column:3 / -1}
  .time{font-size:14px}.day{padding:4px 14px 8px;border-radius:18px}
  .band{padding:8px 12px 10px}
  .bar{flex-wrap:nowrap;gap:6px}.tripsel{flex:1 1 auto;min-width:0}.band select{font-size:17px;max-width:100%;width:100%;padding-left:4px}
- .spacer{display:none}.sync{font-size:0;gap:0;flex:none}
- .band #newTrip,.band #editTrip,.band #importBtn,.band #exportBtn,.band #setBtn{display:none}
- .band .more{display:inline-flex}.band .acct{min-height:38px;padding:0 12px;flex:none}.band .acct.in{width:38px}.band .ib{width:38px;height:38px}
- .facts{margin-top:6px}.fact{padding:4px 10px;font-size:13px}
- .facts{gap:5px}
+ .spacer{display:none}.sync{flex:none}.band .acct{min-height:38px;padding:0 12px;flex:none}.band .acct.in{width:38px}.band .ib{width:38px;height:38px}
+ .facts{margin-top:4px}
  .brand{display:none}
  .row{grid-template-columns:84px minmax(0,1fr) 84px}
  .ledtable{display:none}.ledlist{display:block}
@@ -408,8 +430,8 @@ form:not(.exp) .onlyexp{display:none!important}form.exp .nostop{display:none!imp
     <button class="btn ib" id="setBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     <button class="btn ib more" id="moreBtn" aria-label="More" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
     <div class="menu" id="moreMenu" role="menu" hidden>
-      <button role="menuitem" class="needw" data-go="newTrip">New trip</button>
       <button role="menuitem" class="needw" data-go="editTrip">Trip settings</button>
+      <button role="menuitem" class="needw" data-go="newTrip">New trip</button>
       <button role="menuitem" class="needw" data-go="importBtn">Import Excel</button>
       <button role="menuitem" data-go="exportBtn">Export to Excel</button>
       <button role="menuitem" data-go="setBtn">Settings</button>
@@ -676,6 +698,7 @@ const Store = {
     if(S.mode === 'db') queue('items/'+id, () => db.doc('items/'+id).delete()); else if(S.mode === 'cloud'){ if(it) cloud.deleteItem(it.tripId, id); } else persistLocal(); render(); }
 };
 let localNote = '';
+new MutationObserver(() => { const el = $('#sync'); el.title = el.textContent; }).observe(document.getElementById('sync'), {childList:true, characterData:true, subtree:true});
 function showSync(){ if(S.mode !== 'local') return; const el = $('#sync'); el.textContent = localNote || (navigator.onLine ? 'Saved on this device' : 'Offline · saved on this device'); el.classList.toggle('off', !navigator.onLine); }
 addEventListener('online', showSync); addEventListener('offline', showSync);
 function startLocal(note){
@@ -779,7 +802,8 @@ function renderTripBar(){
   let when = '';
   if(t.start){ const dd = Math.round((pd(t.start) - pd(todayS)) / 864e5); const de = t.end ? Math.round((pd(t.end) - pd(todayS)) / 864e5) : dd;
     when = dd > 0 ? `Leaves in <b>${dd}</b> day${dd === 1 ? '' : 's'}` : de >= 0 ? '<b>Happening now</b>' : 'Completed'; }
-  const range = t.start ? `${fmtDay(t.start, {month:'short', day:'numeric'})}${t.end ? ' – ' + fmtDay(t.end, {month:'short', day:'numeric', year:'numeric'}) : ''}` : 'No dates yet';
+  const sameY = t.end ? t.end.slice(0, 4) === t.start?.slice(0, 4) : true, yr = t.start && (t.end || t.start).slice(0, 4) !== todayS.slice(0, 4) ? {year:'numeric'} : {};
+  const range = t.start ? `${fmtDay(t.start, {month:'short', day:'numeric', ...(sameY ? {} : {year:'numeric'})})}${t.end ? ' – ' + fmtDay(t.end, t.end.slice(0, 7) === t.start.slice(0, 7) ? {day:'numeric', ...yr} : {month:'short', day:'numeric', ...yr}) : ''}` : 'No dates yet';
   const b = +t.budget || 0, ppl = +t.people || 1;
   el.innerHTML = [
     `<button class="fact" data-act="${S.canWrite ? 'settings' : ''}" title="${S.canWrite ? 'Change trip dates' : ''}">${FI.cal}<b>${range}</b>${nights != null ? ` · ${nights} night${nights === 1 ? '' : 's'}` : ''}</button>`,
@@ -792,9 +816,9 @@ function renderTripBar(){
 function renderDays(){
   const el = $('#days'); if(!trip()){ el.innerHTML = ''; $('#mapDays').innerHTML = ''; return; }
   const days = tripDays(), un = tripStops().some(i => !i.date);
-  el.innerHTML = `<button class="chip" data-day="all" aria-pressed="${S.day === 'all'}">All days</button>` +
-    days.map((d, n) => `<button class="chip" data-day="${d}" aria-pressed="${S.day === d}"><i style="background:${DAYC[n % DAYC.length]}"></i><b>Day ${n+1}</b><span class="dd">${fmtDay(d, {month:'numeric', day:'numeric'})} ${fmtDay(d, {weekday:'short'})}</span></button>`).join('') +
-    (un ? `<button class="chip" data-day="none" aria-pressed="${S.day === 'none'}">Unscheduled</button>` : '');
+  el.innerHTML = `<button class="chip" data-day="all" aria-pressed="${S.day === 'all'}" aria-label="All days"><b>All<span class="dw"> days</span></b></button>` +
+    days.map((d, n) => `<button class="chip" data-day="${d}" aria-pressed="${S.day === d}" aria-label="Day ${n+1}, ${fmtDay(d, {weekday:'long', month:'short', day:'numeric'})}"><i style="background:${DAYC[n % DAYC.length]}"></i><b><span class="dw">Day </span>${n+1}</b><span class="dd"><span class="dm">${fmtDay(d, {month:'numeric', day:'numeric'})} </span>${fmtDay(d, {weekday:'short'})}</span></button>`).join('') +
+    (un ? `<button class="chip" data-day="none" aria-pressed="${S.day === 'none'}" aria-label="Unscheduled"><b><span class="dw">Unscheduled</span><span class="ds">?</span></b></button>` : '');
   $('#mapDays').innerHTML = el.innerHTML;
 }
 function renderTabs(){ document.body.dataset.tab = S.tab; document.body.classList.toggle('notrip', !trip()); document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === S.tab)); const side = S.tab === 'budget' || S.tab === 'check'; $('#days').hidden = side; document.querySelector('.tools').hidden = side || !trip(); }
@@ -825,22 +849,23 @@ const GRIP = '<svg viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.6"/><circle cx
 function stopHTML(i, prev, fromNight, bad){
   const c = CATS[i.category] || CATS.other, col = stopColor(i), num = SEQ.get(i.id), sel = S.sel === i.id, canDrag = S.canWrite && !S.q;
   // line 1: category tag + place. line 2: travel, night, warnings. Status sits with the price.
-  const m1 = `<span class="ctag" style="--cc:${c[1]}">${icon(i.category)}${esc(c[0].split(' ')[0])}</span>${i.place ? `<span class="plc">${esc(i.place)}</span>` : ''}`;
+  const m1 = `<span class="cic" style="--cc:${c[1]}" title="${esc(c[0])}">${icon(i.category)}</span>${i.place ? `<span class="plc">${esc(i.place)}</span>` : `<span class="plc">${esc(c[0].split(' ')[0])}</span>`}`;
   const meta = [];
   const leg = []; if(i.drive) leg.push(`${i.category === 'flight' ? 'Flight' : 'Drive'} ${esc(i.drive)}`);
-  if(prev && hasPin(prev) && hasPin(i)){ const r = driveCfg().on && ROUTES[rkey(prev, i)], k = r ? r.km : km(prev, i); if(k >= 0.05) leg.push(kmTxt(k) + (r ? ' by road' : '') + (fromNight ? ' from last night' : '')); }
+  if(prev && hasPin(prev) && hasPin(i)){ const r = driveCfg().on && ROUTES[rkey(prev, i)], k = r ? r.km : km(prev, i); if(k >= (r ? 0.05 : 2)) leg.push(kmTxt(k) + (r ? ' by road' : '') + (fromNight ? ' from last night' : '')); }
   if(leg.length) meta.push(`<span>${leg.join(' · ')}</span>`);
-  const n = nightOf(i); if(n > 0) meta.push(`<span class="night">Night ${n}</span>`);
-  if(i.stay) meta.push(`<span>Stay ${esc(i.stay)}</span>`);
-  const st = ['booked','paid','idea'].includes(i.status) ? `<span class="stt ${i.status}">${i.status === 'idea' ? '' : '✓ '}${STAT[i.status]}</span>` : '';
+  const n = nightOf(i), extra = [];
+  if(n > 0) extra.push(`<span class="night">Night ${n}</span>`);
+  if(i.stay) extra.push(`<span>Stay ${esc(i.stay)}</span>`);
+  const st = ['booked','paid'].includes(i.status) ? `<span class="stt ${i.status}" title="${STAT[i.status]}" aria-label="${STAT[i.status]}">✓</span>` : '';
   if(bad) meta.push(`<span class="warn" title="${esc(bad)}">Check time</span>`);
   if(!hasPin(i)) meta.push(`<span class="nopin">Not on map</span>`);
-  const more = sel ? `<div class="more">${i.notes ? `<div class="note">${esc(i.notes)}</div>` : ''}${bad ? `<div class="meta"><span class="warn">${esc(bad)}</span></div>` : ''}
+  const more = sel ? `<div class="more">${extra.length ? `<div class="meta">${extra.join('')}</div>` : ''}${i.notes ? `<div class="note">${esc(i.notes)}</div>` : ''}${bad ? `<div class="meta"><span class="warn">${esc(bad)}</span></div>` : ''}
     <div class="acts"><button class="btn needw" data-edit-row="${i.id}">${PEN}Edit</button><button class="pill ${i.status || 'planned'} needw" data-cycle="${i.id}" title="Change status">${STAT[i.status || 'planned']}</button>${i.link ? `<a class="pill" href="${esc(i.link)}" target="_blank" rel="noopener">Open link ↗</a>` : ''}</div></div>` : '';
-  return `<div class="stop ${sel ? 'sel' : ''} ${bad ? 'bad' : ''}" data-id="${i.id}" style="--c:${col}">
+  return `<div class="stop ${sel ? 'sel' : ''} ${bad ? 'bad' : ''} ${i.status === 'idea' ? 'idea' : ''}" data-id="${i.id}" style="--c:${col}">
     <div class="time">${i.time ? timeHTML(i.time) : '<small>Any time</small>'}${i.end ? `<small>– ${fmtTime(i.end)}</small>` : ''}</div>
     <div class="dot ${num ? '' : 'none'}">${num || ''}</div>
-    <div class="body"><h3>${esc(i.title)}</h3><div class="m1">${m1}</div>${meta.length ? `<div class="meta m2">${meta.join('')}</div>` : ''}${i.notes && !sel ? `<div class="nprev">${esc(i.notes.replace(/\s+/g, ' ').trim())}</div>` : ''}${more}</div>
+    <div class="body"><h3>${esc(i.title)}</h3><div class="m1">${m1}</div>${meta.length ? `<div class="meta m2">${meta.join('')}</div>` : ''}${more}</div>
     <div class="side">${st}${priceHTML(i)}</div>
     <div class="rowacts">${S.canWrite ? `<button data-edit-row="${i.id}" aria-label="Edit" title="Edit">${PEN}</button>` : ''}${canDrag ? `<button class="grip" aria-label="Drag to move" title="Drag to move">${GRIP}</button>` : ''}</div></div>`;
 }
@@ -1006,20 +1031,19 @@ function budgetHTML(){
   const byDay = days.map(d => [d, its.filter(i => i.date === d && !i.expense).reduce((s,i) => s + (toHome(i)||0), 0)]);
   const md = Math.max(1, ...byDay.map(x => x[1]));
   return `${missing.length ? `<div class="warnbox">Add an exchange rate for ${missing.join(', ')} in Trip settings so those prices count toward your totals.</div>` : ''}
-   <div class="kpis"><div class="kpi"><b class="num">${money(total)}</b><span>Total 合計${curs.length > 1 && allIn(curs[1]) != null ? ` · ≈ ${money(allIn(curs[1]), curs[1])}` : ''}</span></div>
-   <div class="kpi"><b class="num">${money(total / ppl)}</b><span>Per person 平均${ppl > 1 ? ` (${ppl} people)` : ''}</span></div>
-   <div class="kpi"><b class="num">${b ? money(b - total) : '—'}</b><span>${b ? (total > b ? 'Over budget' : 'Left in budget') : 'Set a budget in Trip settings'}</span></div>
-   <div class="kpi"><b class="num">${money(total - paid)}</b><span>Not yet paid</span></div></div>
-   ${driveHTML()}
-   <div class="ledhead" style="margin-top:18px"><h3>Budget sheet 預算表</h3><button class="btn needw" data-act="expense">+ Add expense</button></div>
+   <div class="bsum"><div class="bsl"><b class="num">${money(total)}</b>${b ? `<span> of ${money(b)}</span>` : ''}${curs.length > 1 && allIn(curs[1]) != null ? `<small class="num">≈ ${money(allIn(curs[1]), curs[1])}</small>` : ''}</div>
+   ${b ? `<div class="bbar ${total > b ? 'over' : ''}"><i style="width:${Math.min(100, total / b * 100)}%"></i></div>` : ''}
+   <div class="bsub">${b ? `<span class="${total > b ? 'over' : ''}"><b class="num">${money(Math.abs(b - total))}</b> ${total > b ? 'over budget' : 'left'}</span>` : `<span>${S.canWrite ? '<button class="lnk" data-act="settings">Set a budget</button>' : 'No budget set'}</span>`}<span><b class="num">${money(total - paid)}</b> not paid yet</span>${ppl > 1 ? `<span><b class="num">${money(total / ppl)}</b> each (${ppl} people)</span>` : ''}</div></div>
+   <div class="ledhead"><h3>Budget sheet 預算表</h3><button class="btn needw" data-act="expense">+ Add expense</button></div>
    ${cats.length ? `${ledgerListHTML(t, cats, priced, curs, colSum, allIn, ppl, when)}<div class="scroll ledtable"><table class="ledger"><thead><tr><th></th><th>Date 日期</th><th>Item</th>${curs.map(c => `<th class="r">${c}</th>`).join('')}<th>Notes 備註</th></tr></thead>
    <tbody>${cats.map(rowsFor).join('')}</tbody>
    <tfoot><tr><th>合計</th><td></td><td>Paid in each currency</td>${curs.map(c => `<td class="r num">${money(colSum(c), c)}</td>`).join('')}<td class="nt"></td></tr>
    ${curs.length > 1 ? `<tr class="allin"><th></th><td></td><td>Total, all converted</td>${curs.map(c => `<td class="r num">${allIn(c) == null ? '' : money(allIn(c), c)}</td>`).join('')}<td class="nt">at the rate below</td></tr>` : ''}
    ${ppl > 1 ? `<tr><th>平均</th><td></td><td>Per person</td>${curs.map(c => `<td class="r num">${allIn(c) == null ? '' : money(allIn(c) / ppl, c)}</td>`).join('')}<td class="nt">÷ ${ppl}</td></tr>` : ''}</tfoot></table>${rateLine(t)}</div>`
    : '<p class="hint">Add costs to stops, or add trip-wide expenses like flights, insurance or a WiFi card.</p>'}
-   <div class="rows"><h3>Spend by day</h3>${byDay.map(([d,v], n) => `<div class="row"><span>Day ${n+1} · ${fmtDay(d, {month:'numeric', day:'numeric'})}</span><div class="track"><i style="width:${v/md*100}%;background:${DAYC[n % DAYC.length]}"></i></div><span class="num" style="text-align:right">${v ? money(v) : '—'}</span></div>`).join('')}
-   <p class="hint">Day totals count costs on stops. Trip-wide expenses only appear in the budget sheet.</p></div>`;
+   ${driveHTML()}
+   <details class="rows sbd"><summary><h3>Spend by day</h3></summary>${byDay.map(([d,v], n) => `<div class="row"><span>Day ${n+1} · ${fmtDay(d, {month:'numeric', day:'numeric'})}</span><div class="track"><i style="width:${v/md*100}%;background:${DAYC[n % DAYC.length]}"></i></div><span class="num" style="text-align:right">${v ? money(v) : '—'}</span></div>`).join('')}
+   <p class="hint">Day totals count costs on stops. Trip-wide expenses only appear in the budget sheet.</p></details>`;
 }
 /* ---------- checklist ---------- */
 function suggestions(){
