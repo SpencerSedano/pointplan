@@ -83,6 +83,12 @@ h1,h2,h3{font-family:Inter,system-ui,sans-serif;margin:0;line-height:1.15;letter
 .chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;min-height:36px;padding:0 13px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;color:var(--ink2)}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chip i{width:8px;height:8px;border-radius:50%;display:block}
+/* day tiles: one row of up to 7 (All + days) on every screen, no sideways scrolling */
+#days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;max-width:760px;margin-inline:auto}
+#days .chip{flex-direction:column;justify-content:center;gap:0;min-height:46px;padding:4px 2px;border-radius:12px;line-height:1.15;position:relative;font-size:15px}
+#days .chip i{position:absolute;top:5px;left:5px;width:6px;height:6px}
+#days .chip .dd{font-size:11px;white-space:nowrap}
+#days .chip .dw{display:none}#days .chip .ds{display:inline}
 .tools{display:flex;gap:8px;margin:10px 0 4px;flex-wrap:wrap}
 .tools input{flex:1;min-width:160px;min-height:42px;border:1px solid var(--line);border-radius:999px;padding:0 16px;background:var(--card);font-size:16px}
 /* day cards */
@@ -149,8 +155,8 @@ h1,h2,h3{font-family:Inter,system-ui,sans-serif;margin:0;line-height:1.15;letter
 .grip svg{fill:currentColor}
 .stop.bad .time{color:var(--coralInk)}
 .ph{border:2px dashed var(--muted);border-radius:14px;background:var(--card2);margin:4px -10px}
-.ghost{position:fixed;z-index:2000;pointer-events:none;background:var(--card);box-shadow:0 16px 40px rgba(0,0,0,.22);border-radius:14px;opacity:.97;zoom:var(--z,1);margin:0!important}
-.ghost .rowacts button{opacity:1}
+.dragghost{position:fixed;z-index:2000;pointer-events:none;background:var(--card);box-shadow:0 16px 40px rgba(0,0,0,.22);border-radius:14px;opacity:.97;zoom:var(--z,1);margin:0!important}
+.dragghost .rowacts button{opacity:1}
 .dragging-on{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .dropnote{color:var(--muted);font-size:14px;padding:12px 2px}
 .addday{display:flex;width:100%;text-align:left;cursor:pointer;align-items:center;gap:6px;margin-top:4px;color:var(--muted);border:0;background:none;border-radius:10px;min-height:40px;padding:0 6px;font-weight:600;font-size:14px}
@@ -362,6 +368,11 @@ form:not(.exp) .onlyexp{display:none!important}form.exp .nostop{display:none!imp
 .toast button{background:none;border:0;color:var(--coral);font-weight:700;min-height:40px;padding:0 12px}
 .ro .needw{display:none!important}
 .maptop,.mapsel,.mapfab{display:none}
+@media(min-width:901px){
+ body[data-tab=budget] .layout,body[data-tab=check] .layout{grid-template-columns:minmax(0,1fr)}
+ body[data-tab=budget] .mapwrap,body[data-tab=check] .mapwrap{display:none}
+ body[data-tab=budget] .panel,body[data-tab=check] .panel{width:100%;max-width:980px;margin-inline:auto}
+}
 /* phones and small tablets: the list fills the screen; the map opens full screen from the Map button */
 @media(max-width:900px){
  .layout{grid-template-columns:minmax(0,1fr)}
@@ -388,16 +399,22 @@ form:not(.exp) .onlyexp{display:none!important}form.exp .nostop{display:none!imp
 }
 @media(max-width:600px){
  .tabs{display:grid;grid-template-columns:repeat(3,1fr);width:100%}.tabs button{padding:0 6px}
- #days,body.mapopen .mapdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
- #days .chip,.mapdays .chip{flex-direction:column;justify-content:center;gap:0;min-height:46px;padding:4px 2px;border-radius:12px;line-height:1.15;position:relative;font-size:15px}
- #days .chip i,.mapdays .chip i{position:absolute;top:5px;left:5px;width:6px;height:6px}
- #days .chip .dd,.mapdays .chip .dd{font-size:11px}
+ body.mapopen .mapdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+ .mapdays .chip{flex-direction:column;justify-content:center;gap:0;min-height:46px;padding:4px 2px;border-radius:12px;line-height:1.15;position:relative;font-size:15px}
+ .mapdays .chip i{position:absolute;top:5px;left:5px;width:6px;height:6px}
+ .mapdays .chip .dd{font-size:11px}
  .chip .dw,.chip .dm{display:none}.chip .ds{display:inline}
  .facts{flex-wrap:wrap;justify-content:center;gap:0 12px}.fact .fx{display:none}.fact{border:0;background:none;padding:2px 0;font-size:13px}
  .fact[data-act=stops],.fact[data-act=check],.fact[data-focus=people],.fact[data-act=gobudget]{display:none}
  .fact svg{display:none}
- .grid2,.grid3{grid-template-columns:minmax(0,1fr)}
+ .grid2,.grid3{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end}.grid3 > :first-child,.grid3 > :only-child{grid-column:1 / -1}
+ #cancelItem,#cancelTrip{display:none}
  .stop,.h12 .stop{grid-template-columns:44px 24px minmax(0,1fr) auto;gap:0 10px}
+ .stop .body{display:contents}
+ .stop > .time,.stop > .dot{grid-row:1 / 4}
+ .stop h3{grid-column:3 / -1;grid-row:1}.stop .m1{grid-column:3;grid-row:2}.stop .side{grid-column:4;grid-row:2;align-self:center;margin-top:4px}
+ .stop .m2{grid-column:3 / -1;grid-row:3}.stop .more{grid-row:4}
+ .compact .stop h3{grid-column:3}.compact .stop .side{grid-row:1;margin-top:0;align-self:start}
  .stop .side{gap:6px}.stop .side:not(:has(.stt)):not(:has(.price:not(:empty))){display:none}.price small{display:block}
  .more{grid-column:3 / -1}
  .time{font-size:14px}.day{padding:4px 14px 8px;border-radius:18px}
@@ -452,7 +469,7 @@ form:not(.exp) .onlyexp{display:none!important}form.exp .nostop{display:none!imp
     </div>
     <div class="days" id="days"></div>
     <div class="tools">
-      <input id="q" type="search" placeholder="Search stops, places, notes" aria-label="Search">
+      <input id="q" type="search" placeholder="Search stops" aria-label="Search">
       <button class="btn primary needw" id="addBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>Add stop</button>
     </div>
     <div id="view"></div>
@@ -524,15 +541,15 @@ form:not(.exp) .onlyexp{display:none!important}form.exp .nostop{display:none!imp
   </div>
   <div class="grid2">
     <label class="f">Home currency<select name="currency" id="homeCur"></select></label>
-    <label class="f">Spending limit (optional, home currency)<input name="budget" inputmode="decimal" placeholder="Optional"></label>
+    <label class="f">Spending limit<input name="budget" inputmode="decimal" placeholder="Optional"></label>
   </div>
   <label class="f">Travelers 人數 (for the per-person average)<input name="people" inputmode="numeric" placeholder="1"></label>
   <label class="f">Exchange rates, one per line: 1 unit = how much home currency<textarea name="rates" placeholder="JPY = 0.21&#10;USD = 32.4"></textarea></label>
   <div class="sharebox" id="shareBox" hidden></div>
   <div class="foot">
-    <button type="button" class="btn danger l" id="delTrip">Delete trip</button>
+    <button type="button" class="btn danger l" id="delTrip">Delete</button>
     <button type="button" class="btn danger l" id="leaveTrip" hidden>Leave trip</button>
-    <button type="button" class="btn" id="dupTrip">Duplicate trip</button>
+    <button type="button" class="btn" id="dupTrip">Duplicate</button>
     <button type="button" class="btn" id="cancelTrip">Cancel</button>
     <button type="submit" class="btn primary">Save trip</button>
   </div>
@@ -850,7 +867,8 @@ function renderDays(){
     (un ? `<button class="chip" data-day="none" aria-pressed="${S.day === 'none'}" aria-label="Unscheduled"><b><span class="dw">Unscheduled</span><span class="ds">?</span></b></button>` : '');
   $('#mapDays').innerHTML = el.innerHTML;
 }
-function renderTabs(){ document.body.dataset.tab = S.tab; document.body.classList.toggle('notrip', !trip()); document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === S.tab)); const side = S.tab === 'budget' || S.tab === 'check'; $('#days').hidden = side; document.querySelector('.tools').hidden = side || !trip(); }
+let shownTab = null;
+function renderTabs(){ if(shownTab !== S.tab){ const back = shownTab && S.tab === 'itin'; shownTab = S.tab; if(back && !phone.matches) requestAnimationFrame(() => { map.invalidateSize(); renderMap(true); }); } document.body.dataset.tab = S.tab; document.body.classList.toggle('notrip', !trip()); document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === S.tab)); const side = S.tab === 'budget' || S.tab === 'check'; $('#days').hidden = side; document.querySelector('.tools').hidden = side || !trip(); }
 function visibleItems(){
   const q = S.q.trim().toLowerCase();
   return sortItems(tripStops().filter(i => !(SET.hideIdeas && i.status === 'idea')).filter(i => (S.day === 'all' || (S.day === 'none' ? !i.date : i.date === S.day)) && (!q || [i.title, i.place, i.notes, CATS[i.category]?.[0]].join(' ').toLowerCase().includes(q))));
@@ -1369,7 +1387,7 @@ function openTrip(t, focus){
   TF.rates.value = Object.entries(t?.rates || {}).map(([k,v]) => `${k} = ${v}`).join('\n');
   const owner = !t || S.mode !== 'cloud' || t.owner === S.user?.uid;
   $('#delTrip').hidden = !t || !owner; $('#leaveTrip').hidden = !t || owner;
-  renderShare(); tdlg.showModal(); const ff = (focus && TF[focus]) || TF.name; ff.focus(); if(ff !== TF.name){ ff.select?.(); ff.scrollIntoView({block:'center'}); }
+  renderShare(); tdlg.showModal(); const ff = (focus && TF[focus]) || (!t && TF.name); if(ff){ ff.focus(); if(ff !== TF.name){ ff.select?.(); ff.scrollIntoView({block:'center'}); } } else { tdlg.querySelector('.x').focus(); TF.scrollTop = 0; }
 }
 // who can see and edit this trip (signed-in sync only)
 function renderShare(){
@@ -1437,7 +1455,7 @@ $('#view').addEventListener('pointerdown', e => {
   const g = e.target.closest('.grip'); if(!g || !S.canWrite || S.tab !== 'itin' || S.q) return;
   e.preventDefault();
   const row = g.closest('.stop'), r = row.getBoundingClientRect(), z = SET.text / 100;
-  const ghost = row.cloneNode(true); ghost.classList.add('ghost'); ghost.classList.remove('sel');
+  const ghost = row.cloneNode(true); ghost.classList.add('dragghost'); ghost.classList.remove('sel');
   Object.assign(ghost.style, {width: r.width / z + 'px', left: r.left / z + 'px', top: r.top / z + 'px'});
   document.body.appendChild(ghost);
   const ph = document.createElement('div'); ph.className = 'ph'; ph.style.height = r.height / z + 'px';
