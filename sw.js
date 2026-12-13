@@ -1,6 +1,6 @@
 // PointPlan service worker: lets the app open and work without internet.
 // Bump VERSION whenever app files change so phones pick up the new version.
-const VERSION = 'pointplan-v19';
+const VERSION = 'pointplan-v20';
 const SHELL = `${VERSION}-shell`;
 const TILES = 'pointplan-tiles-osm'; // renamed so old (broken) map tiles saved on phones are thrown away
 const FONTS = 'pointplan-fonts';
@@ -21,6 +21,7 @@ const APP_FILES = [
   'vendor/firebase/firebase-firestore.js',
   'data/world.json',
   'data/cities.json',
+  'data/michinoeki.json',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/apple-touch-icon.png'

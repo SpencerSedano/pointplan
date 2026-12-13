@@ -42,6 +42,7 @@ It is a static site with no build step.
 | `manifest.webmanifest`, `icons/` | Lets the app be installed on a phone or computer |
 | `data/world.json` | Country outlines used when street maps can't load |
 | `data/cities.json` | Cities used for place search and map labels |
+| `data/michinoeki.json` | All michi no eki (Japan roadside stations) for the map layer; sources in `vendor/licenses/michinoeki.txt` |
 | `cloud.js`, `firebase-config.js`, `firestore.rules` | Sign-in, sync and sharing (Firebase), its config, and the database security rules |
 | `vendor/` | Leaflet (maps), topojson-client, SheetJS (Excel) and the Firebase JS SDK, with their licences in `vendor/licenses/` |
 
@@ -50,6 +51,7 @@ It is a static site with no build step.
 - Map tiles: © OpenStreetMap contributors, © CARTO
 - Country outlines: Natural Earth, via [world-atlas](https://github.com/topojson/world-atlas)
 - Cities: GeoNames (CC BY 4.0), via [all-the-cities](https://github.com/zeke/all-the-cities)
+- Michi no eki: MLIT 国土数値情報 (P35) and OpenStreetMap, compiled list CC BY 4.0 (see `vendor/licenses/michinoeki.txt`)
 - Online place search: OpenStreetMap Nominatim
 - Road distances: OSRM public routing server (OpenStreetMap data)
 - Exchange rates: ExchangeRate-API open access (open.er-api.com)

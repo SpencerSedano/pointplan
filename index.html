@@ -277,6 +277,10 @@ button.fact{cursor:pointer;font:inherit;font-size:14px;color:var(--ink2)}button.
 .plist button{display:flex;align-items:center;gap:8px;border:0;background:none;text-align:left;padding:6px 8px;border-radius:10px;font:500 13px Inter,sans-serif;color:var(--ink);cursor:pointer}
 .plist button:hover{background:var(--card2)}.plist small{display:block;color:var(--muted);font-size:11.5px}
 .plist .mk.sm{display:grid;flex:none}
+.eki{display:grid;gap:4px;min-width:200px;max-width:250px;padding:4px 6px 2px;font:13px/1.35 Inter,sans-serif}
+.eki b{font-size:15px;font-weight:650}.eki small{color:var(--muted);font-size:12px}.eki p{margin:0;color:var(--ink2);font-size:12px}
+.eki .acts{display:flex;gap:6px;margin-top:6px}.eki .btn{min-height:36px;font-size:13.5px;padding:0 14px;flex:1;justify-content:center;text-decoration:none}
+.eki .btn.primary{color:var(--bg)}.eki a.info{color:var(--blue2);font-size:12px;text-decoration:none}
 .mk{position:absolute;top:0;width:28px;height:28px;border-radius:50%;background:var(--c);display:grid;place-items:center;color:#fff;font:700 12px Inter,sans-serif;cursor:pointer;
   box-shadow:0 0 0 2px light-dark(rgba(255,255,255,.95),rgba(13,17,23,.9)),0 2px 6px rgba(0,0,0,.25);transition:transform .15s;opacity:.94}
 .prow .mk + .mk{box-shadow:0 0 0 2px light-dark(rgba(255,255,255,.95),rgba(13,17,23,.9)),-3px 0 6px rgba(0,0,0,.18)}
@@ -589,6 +593,7 @@ form:not(.exp) .onlyexp{display:none!important}form.exp .nostop{display:none!imp
     <div class="setsec">Map</div>
     <label class="setrow"><span>Route lines between stops</span><span class="sw"><input type="checkbox" id="setRoutes"><i></i></span></label>
     <label class="setrow"><span>City names on the map</span><span class="sw"><input type="checkbox" id="setLabels"><i></i></span></label>
+    <label class="setrow"><span>Michi no eki (Japan roadside stations)</span><span class="sw"><input type="checkbox" id="setEki"><i></i></span></label>
     <div class="acctsec" hidden><div class="setsec">Account and sync</div><div id="acctBox"></div></div>
     <div class="setsec">Your data</div>
     <div class="setrow"><span>Backup<small>All trips, stops and checklists in one file. Keep a copy, or move your trips to another device.</small></span></div>
@@ -659,7 +664,7 @@ const STAT = {idea:'Idea',planned:'Planned',booked:'Booked',paid:'Paid'};
 const icon = (c, cls='') => `<svg viewBox="0 0 24 24" class="${cls}">${IC[c]||IC.other}</svg>`;
 const ls = {get(k){try{return JSON.parse(localStorage.getItem('pp.'+k))}catch(e){return null}}, set(k,v){try{localStorage.setItem('pp.'+k,JSON.stringify(v))}catch(e){}}};
 
-const SET_DEF = {theme:'auto', text:100, clock:'24', lang:'en', compact:false, hideIdeas:false, showPast:true, routes:true, labels:true};
+const SET_DEF = {theme:'auto', text:100, clock:'24', lang:'en', compact:false, hideIdeas:false, showPast:true, routes:true, labels:true, eki:true};
 const SET = Object.assign({}, SET_DEF, ls.get('settings') || {});
 const LOCALE = () => ({en:'en-US', zh:'zh-TW', es:'es-ES'})[SET.lang] || 'en-US';
 // theme: 'light' (white), 'dark', or 'auto' (follow the app/device)
@@ -1241,6 +1246,38 @@ function drawPins(){
   });
 }
 map.on('zoomend', drawPins);
+/* michi no eki (roadside stations): all ~1,230 in Japan, shown from regional zoom. Tap one for directions in Google Maps. */
+const ekiLayer = L.layerGroup([], {attribution:'道の駅: MLIT, OSM'}), ekiCanvas = L.canvas({padding:0.3, tolerance:8});
+let EKI = null, ekiLoading = false;
+const EKI_MIN = 6.5; // zoom: about one region of Japan on screen
+const ekiR = z => z < 8 ? 3 : z < 10 ? 4 : 5.5;
+function drawEki(){
+  const want = SET.eki !== false && map.getZoom() >= EKI_MIN && map.getBounds().intersects([[24, 122], [46, 146]]);
+  if(!want){ if(map.hasLayer(ekiLayer)) map.removeLayer(ekiLayer); return; }
+  if(!EKI){ if(!ekiLoading){ ekiLoading = true; fetch('data/michinoeki.json').then(r => r.json()).then(d => { EKI = d; drawEki(); }).catch(() => { ekiLoading = false; }); } return; }
+  const r = ekiR(map.getZoom());
+  if(!ekiLayer.getLayers().length) EKI.forEach((e, k) => L.circleMarker([e[2], e[3]], {renderer:ekiCanvas, radius:r, color:'#1f7a4d', weight:2, fillColor:'#fff', fillOpacity:1, opacity:.95})
+    .on('click', ev => ekiClick(k, ev)).addTo(ekiLayer));
+  else ekiLayer.eachLayer(m => m.setRadius(r));
+  if(!map.hasLayer(ekiLayer)) ekiLayer.addTo(map);
+}
+map.on('zoomend moveend', drawEki);
+const ekiDir = e => 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(`道の駅 ${e[0].replace(/　/g, ' ')} ${e[1]}`);
+function ekiClick(k, ev){
+  const e = EKI[k];
+  if(picking){ coords = {lat:e[2], lng:e[3]}; setCoordTxt(); endPick(); return; } // setting a stop's location: snap to the station
+  L.DomEvent.stop(ev);
+  const tags = [e[1], e[4] & 1 && '♨ Hot spring', e[4] & 2 && 'Shower', e[4] & 4 && 'EV charging'].filter(Boolean).join(' · ');
+  const html = `<div class="eki"><b>道の駅 ${esc(e[0])}</b><small>${esc(tags)}</small>
+    <p>Resting overnight in your car is usually fine. No camping (chairs, cooking, tents).${e[4] & 8 ? ' Pin position is approximate.' : ''}</p>
+    ${e[5] ? `<a class="info" href="https://www.michi-no-eki.jp/stations/view/${e[5]}" target="_blank" rel="noopener">Station info ↗</a>` : ''}
+    <div class="acts"><a class="btn primary" href="${ekiDir(e)}" target="_blank" rel="noopener">Directions</a>${S.canWrite && trip() ? `<button class="btn" data-ekiadd="${k}">Add stop</button>` : ''}</div></div>`;
+  L.popup({closeButton:false, autoPanPadding:[20, 90], className:'pp-pop', offset:[0, -4]}).setLatLng([e[2], e[3]]).setContent(html).openOn(map);
+}
+map.getContainer().addEventListener('click', ev => { const b = ev.target.closest('[data-ekiadd]'); if(!b) return; const e = EKI[+b.dataset.ekiadd]; map.closePopup();
+  if(phone.matches && mapOpen()) closeMap();
+  openItem(null, {title:`道の駅 ${e[0]}`, place:e[1], category:'stay', lat:e[2], lng:e[3], link: e[5] ? `https://www.michi-no-eki.jp/stations/view/${e[5]}` : ''}); });
+drawEki();
 // list every stop in a crowded pill; tap one to select it
 function pillList(g, lat, lng){
   const html = `<div class="plist">${g.map(p => `<button data-pick="${p.i.id}"><span class="mk sm" style="--c:${p.col};position:static">${p.num || '•'}</span><span>${esc(p.i.title)}${p.i.time ? `<small>${fmtTime(p.i.time)}</small>` : ''}</span></button>`).join('')}</div>`;
@@ -1523,11 +1560,11 @@ function renderSettings(){
   seg($('#setClock'), 'clock', [['24','24-hour (14:30)'],['12','12-hour (2:30 PM)']]);
   seg($('#setTheme'), 'theme', [['light','Light'],['dark','Dark'],['auto','Match device']]);
   seg($('#setLang'), 'lang', [['en','English'],['zh','中文'],['es','Español']]);
-  $('#setCompact').checked = SET.compact; $('#setIdeas').checked = SET.hideIdeas; $('#setPast').checked = SET.showPast; $('#setRoutes').checked = SET.routes; $('#setLabels').checked = SET.labels;
+  $('#setCompact').checked = SET.compact; $('#setIdeas').checked = SET.hideIdeas; $('#setPast').checked = SET.showPast; $('#setRoutes').checked = SET.routes; $('#setLabels').checked = SET.labels; $('#setEki').checked = SET.eki;
   const d = trip()?.start || todayS; $('#setPreview').textContent = `${fmtDay(d)} · ${fmtTime('14:30')} · Ice waterfall walk 冰瀑行走 · ¥7,000 × 2`;
 }
-function saveSettings(){ ls.set('settings', SET); applySettings(); renderSettings(); render(); drawCities(); }
-[['#setCompact','compact'],['#setIdeas','hideIdeas'],['#setPast','showPast'],['#setRoutes','routes'],['#setLabels','labels']].forEach(([id, k]) => $(id).addEventListener('change', e => { SET[k] = e.target.checked; saveSettings(); }));
+function saveSettings(){ ls.set('settings', SET); applySettings(); renderSettings(); render(); drawCities(); drawEki(); }
+[['#setCompact','compact'],['#setIdeas','hideIdeas'],['#setPast','showPast'],['#setRoutes','routes'],['#setLabels','labels'],['#setEki','eki']].forEach(([id, k]) => $(id).addEventListener('change', e => { SET[k] = e.target.checked; saveSettings(); }));
 $('#setReset').onclick = () => { Object.assign(SET, SET_DEF); saveSettings(); };
 // phone header: ⋯ opens a menu with the actions that don't fit
 const moreMenu = $('#moreMenu');
