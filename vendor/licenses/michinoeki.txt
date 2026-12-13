@@ -3,6 +3,7 @@ data/michinoeki.json: Michi no eki (道の駅, roadside stations) of Japan, 1,23
 
 Columns: [name, prefecture, lat, lng, flags, michi-no-eki.jp station id]
 flags: 1 hot spring, 2 shower, 4 EV charging, 8 approximate position
+id: below 18000 = old michi-no-eki.jp /stations/view/N, 18000+ = current /stations/views/N
 
 Sources:
 - Positions and facilities: 国土数値情報（道の駅データ P35）, 国土交通省 (MLIT National Land
@@ -10,4 +11,10 @@ Sources:
 - Stations opened after that data: OpenStreetMap contributors, ODbL,
   https://www.openstreetmap.org/copyright (94 stations); 13 placed approximately.
 - Compiled list: kouki-takezawa/michinoeki-stamp-rally (scripts/michinoeki_master.csv, CC BY 4.0).
+- Position check (Dec 2026): every station was compared with Overture Maps places
+  (release 2026-11-18, CDLA-Permissive-2.0). 91 stations whose OSM/approximate position
+  could not be confirmed, or that disagreed by more than 300 m, were looked up on their
+  official michi-no-eki.jp page and moved to its map coordinates (48 moved, up to
+  hundreds of km for OSM name mix-ups). 4 pages had no coordinates; those keep the
+  MLIT/OSM position.
 - Station count checked against MLIT's official list: https://www.mlit.go.jp/road/Michi-no-Eki/list.html
