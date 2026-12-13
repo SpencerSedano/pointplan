@@ -299,6 +299,10 @@ button.fact{cursor:pointer;font:inherit;font-size:14px;color:var(--ink2)}button.
 .maplegend{position:absolute;left:12px;bottom:12px;z-index:500;background:var(--card);border-radius:999px;padding:6px 12px;font-size:12px;box-shadow:var(--shadow);display:flex;flex-wrap:wrap;gap:4px 12px;max-width:calc(100% - 24px);color:var(--ink2)}
 .maplegend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .maplegend i{width:9px;height:9px;border-radius:50%;display:block}
+.ekitog{position:absolute;top:12px;right:12px;z-index:600;display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px 0 11px;border-radius:999px;border:0;background:var(--card);color:var(--muted);box-shadow:var(--shadow);font:600 13px Inter,sans-serif;cursor:pointer}
+.ekitog i{width:11px;height:11px;border-radius:50%;border:2px solid currentColor;box-sizing:border-box}
+.ekitog[aria-pressed=true]{color:var(--ink)}.ekitog[aria-pressed=true] i{border-color:#1f7a4d;background:#fff}
+.ekitog[aria-pressed=false]{opacity:.8}.ekitog[aria-pressed=false] i{opacity:.6}
 .mapnote{position:absolute;right:12px;bottom:12px;z-index:500;font-size:10.5px;color:var(--muted);background:var(--card);padding:2px 8px;border-radius:999px;opacity:.85}
 .leaflet-control-attribution{border-radius:999px 0 0 0;font-size:10px}
 .picking #map{cursor:crosshair}
@@ -391,7 +395,9 @@ form:not(.exp) .onlyexp{display:none!important}form.exp .nostop{display:none!imp
  .mapsel:not([hidden]){display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px 12px;position:absolute;z-index:700;left:10px;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));background:var(--card);border-radius:18px;padding:14px 14px 12px;box-shadow:0 8px 28px rgba(0,0,0,.22)}
  .mapsel .dot{margin-top:2px}.mapsel h3{font:600 16px/1.3 Inter,sans-serif}.mapsel .meta{margin-top:2px}
  .mapsel .acts{grid-column:1 / -1;display:flex;gap:8px;margin-top:8px}.mapsel .acts .btn{flex:1;justify-content:center}
- .mapsel:not([hidden]) ~ .maplegend{display:none}
+ .mapsel:not([hidden]) ~ .maplegend,.mapsel:not([hidden]) ~ .ekitog{display:none}
+ body.mapopen .ekitog{top:auto;right:auto;left:10px;bottom:calc(22px + env(safe-area-inset-bottom));height:40px}
+ body:not(.mapopen) .ekitog{display:none}
  .maplegend{bottom:calc(12px + env(safe-area-inset-bottom))}
  .leaflet-control-zoom{display:none}
  .mapfab{display:inline-flex;position:fixed;z-index:800;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-color:var(--ink);min-height:48px;padding:0 20px;box-shadow:0 8px 24px rgba(0,0,0,.28);zoom:var(--z,1)}
@@ -485,6 +491,7 @@ form:not(.exp) .onlyexp{display:none!important}form.exp .nostop{display:none!imp
     <div class="mapcard"><div id="map"></div>
     <div class="maptop"><button class="btn mapback" id="mapClose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 6l-6 6 6 6"/></svg>List</button><div class="days mapdays" id="mapDays"></div></div>
     <div class="mapsel" id="mapSel" hidden></div>
+    <button class="ekitog" id="ekiTog" type="button" aria-pressed="true" title="Show or hide michi no eki"><i></i>道の駅</button>
     <div class="maplegend" id="legend" hidden></div>
     <div class="mapnote" id="mapnote">Map data: Natural Earth, GeoNames</div></div>
   </section>
@@ -1262,6 +1269,10 @@ function drawEki(){
   if(!map.hasLayer(ekiLayer)) ekiLayer.addTo(map);
 }
 map.on('zoomend moveend', drawEki);
+// on-map button: show or hide the stations (same setting as in Settings)
+const ekiTogSync = () => $('#ekiTog').setAttribute('aria-pressed', String(SET.eki !== false));
+$('#ekiTog').onclick = () => { SET.eki = SET.eki === false; saveSettings(); ekiTogSync();
+  if(SET.eki && map.getZoom() < EKI_MIN) toast('Zoom in to see michi no eki'); else toast(SET.eki ? 'Michi no eki shown' : 'Michi no eki hidden'); };
 // station page on michi-no-eki.jp: old ids (/view/N) from MLIT data, newer site ids (/views/N) checked by hand
 const ekiInfo = e => e[5] ? `https://www.michi-no-eki.jp/stations/${e[5] >= 18000 ? 'views' : 'view'}/${e[5]}` : '';
 const ekiDir = e => 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(`道の駅 ${e[0].replace(/　/g, ' ')} ${e[1]}`);
@@ -1279,7 +1290,7 @@ function ekiClick(k, ev){
 map.getContainer().addEventListener('click', ev => { const b = ev.target.closest('[data-ekiadd]'); if(!b) return; const e = EKI[+b.dataset.ekiadd]; map.closePopup();
   if(phone.matches && mapOpen()) closeMap();
   openItem(null, {title:`道の駅 ${e[0]}`, place:e[1], category:'stay', lat:e[2], lng:e[3], link: ekiInfo(e)}); });
-drawEki();
+drawEki(); ekiTogSync();
 // list every stop in a crowded pill; tap one to select it
 function pillList(g, lat, lng){
   const html = `<div class="plist">${g.map(p => `<button data-pick="${p.i.id}"><span class="mk sm" style="--c:${p.col};position:static">${p.num || '•'}</span><span>${esc(p.i.title)}${p.i.time ? `<small>${fmtTime(p.i.time)}</small>` : ''}</span></button>`).join('')}</div>`;
@@ -1565,7 +1576,7 @@ function renderSettings(){
   $('#setCompact').checked = SET.compact; $('#setIdeas').checked = SET.hideIdeas; $('#setPast').checked = SET.showPast; $('#setRoutes').checked = SET.routes; $('#setLabels').checked = SET.labels; $('#setEki').checked = SET.eki;
   const d = trip()?.start || todayS; $('#setPreview').textContent = `${fmtDay(d)} · ${fmtTime('14:30')} · Ice waterfall walk 冰瀑行走 · ¥7,000 × 2`;
 }
-function saveSettings(){ ls.set('settings', SET); applySettings(); renderSettings(); render(); drawCities(); drawEki(); }
+function saveSettings(){ ls.set('settings', SET); applySettings(); renderSettings(); render(); drawCities(); drawEki(); ekiTogSync(); }
 [['#setCompact','compact'],['#setIdeas','hideIdeas'],['#setPast','showPast'],['#setRoutes','routes'],['#setLabels','labels'],['#setEki','eki']].forEach(([id, k]) => $(id).addEventListener('change', e => { SET[k] = e.target.checked; saveSettings(); }));
 $('#setReset').onclick = () => { Object.assign(SET, SET_DEF); saveSettings(); };
 // phone header: ⋯ opens a menu with the actions that don't fit
