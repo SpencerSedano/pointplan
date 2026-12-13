@@ -88,6 +88,7 @@ h1,h2,h3{font-family:Inter,system-ui,sans-serif;margin:0;line-height:1.15;letter
 #days .chip{flex-direction:column;justify-content:center;gap:0;min-height:46px;padding:4px 2px;border-radius:12px;line-height:1.15;position:relative;font-size:15px}
 #days .chip i{position:absolute;top:5px;left:5px;width:6px;height:6px}
 #days .chip .dd{font-size:11px;white-space:nowrap}
+.chip[data-today]{box-shadow:inset 0 0 0 2px var(--ink)}
 #days .chip .dw{display:none}#days .chip .ds{display:inline}
 .tools{display:flex;gap:8px;margin:10px 0 4px;flex-wrap:wrap}
 .tools input{flex:1;min-width:160px;min-height:42px;border:1px solid var(--line);border-radius:999px;padding:0 16px;background:var(--card);font-size:16px}
@@ -363,7 +364,7 @@ form:not(.exp) .onlyexp{display:none!important}form.exp .nostop{display:none!imp
 .maptbl{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px 12px;align-items:center;font-size:14px}
 .maptbl select{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:0 8px}
 .hint{font-size:13px;color:var(--muted)}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(30px);opacity:0;transition:.2s;z-index:1300;background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 6px 6px 16px;display:flex;gap:10px;align-items:center;pointer-events:none;max-width:calc(100% - 20px)}
+.toast{position:fixed;left:50%;bottom:20px;width:max-content;transform:translateX(-50%) translateY(30px);opacity:0;transition:.2s;z-index:1300;background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 6px 6px 16px;display:flex;gap:10px;align-items:center;pointer-events:none;max-width:calc(100% - 20px)}
 .toast.on{opacity:1;transform:translateX(-50%);pointer-events:auto}
 .toast button{background:none;border:0;color:var(--coral);font-weight:700;min-height:40px;padding:0 12px}
 .ro .needw{display:none!important}
@@ -395,6 +396,8 @@ form:not(.exp) .onlyexp{display:none!important}form.exp .nostop{display:none!imp
  body.mapopen .maptop{left:0}body.mapopen .mapdays{padding-left:10px;justify-content:center}
  body[data-tab=budget] .mapfab,body[data-tab=check] .mapfab,body.notrip .mapfab{display:none}
  .panel{padding-bottom:96px}
+ .toast{bottom:calc(80px + env(safe-area-inset-bottom))}
+ body.mapopen .toast{bottom:auto;top:calc(76px + env(safe-area-inset-top));transform:translateX(-50%) translateY(-30px)}body.mapopen .toast.on{transform:translateX(-50%)}
  .mk .lb{max-width:150px}
 }
 @media(max-width:600px){
@@ -677,7 +680,8 @@ const S = {trips:[], items:[], tripId: ls.get('trip'), day:'all', tab: ['itin','
 /* ---------- dates & money ---------- */
 const pd = s => { if(!s) return null; const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
 const fd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-const todayS = fd(new Date());
+let todayS = fd(new Date());
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && fd(new Date()) !== todayS){ todayS = fd(new Date()); render(); } });
 const fmtDay = (s, o={weekday:'short', month:'short', day:'numeric'}) => pd(s).toLocaleDateString(LOCALE(), o);
 const hm = t => { const [h,m] = t.split(':').map(Number); return [h, String(m || 0).padStart(2,'0')]; };
 const fmtTime = t => { if(!t) return ''; const [h,m] = hm(t); return SET.clock === '12' ? `${h % 12 || 12}:${m} ${h < 12 ? 'AM' : 'PM'}` : `${h}:${m}`; };
@@ -863,7 +867,7 @@ function renderDays(){
   const el = $('#days'); if(!trip()){ el.innerHTML = ''; $('#mapDays').innerHTML = ''; return; }
   const days = tripDays(), un = tripStops().some(i => !i.date);
   el.innerHTML = `<button class="chip" data-day="all" aria-pressed="${S.day === 'all'}" aria-label="All days"><b>All<span class="dw"> days</span></b></button>` +
-    days.map((d, n) => `<button class="chip" data-day="${d}" aria-pressed="${S.day === d}" aria-label="Day ${n+1}, ${fmtDay(d, {weekday:'long', month:'short', day:'numeric'})}"><i style="background:${DAYC[n % DAYC.length]}"></i><b><span class="dw">Day </span>${n+1}</b><span class="dd"><span class="dm">${fmtDay(d, {month:'numeric', day:'numeric'})} </span>${fmtDay(d, {weekday:'short'})}</span></button>`).join('') +
+    days.map((d, n) => `<button class="chip" data-day="${d}" aria-pressed="${S.day === d}" ${d === todayS ? 'data-today="1" ' : ''}aria-label="${d === todayS ? 'Today, ' : ''}Day ${n+1}, ${fmtDay(d, {weekday:'long', month:'short', day:'numeric'})}"><i style="background:${DAYC[n % DAYC.length]}"></i><b><span class="dw">Day </span>${n+1}</b><span class="dd"><span class="dm">${fmtDay(d, {month:'numeric', day:'numeric'})} </span>${fmtDay(d, {weekday:'short'})}</span></button>`).join('') +
     (un ? `<button class="chip" data-day="none" aria-pressed="${S.day === 'none'}" aria-label="Unscheduled"><b><span class="dw">Unscheduled</span><span class="ds">?</span></b></button>` : '');
   $('#mapDays').innerHTML = el.innerHTML;
 }
@@ -1290,7 +1294,7 @@ function setCoordTxt(){ $('#coordTxt').textContent = coords ? `Pinned at ${coord
 function openItem(it, preset = {}){
   if(!S.canWrite) return;
   const t = trip(); editing = it ? {...it} : null;
-  const d = it || {category:'activity', status:'planned', currency:t.currency, date: S.day !== 'all' && S.day !== 'none' ? S.day : (t.start || ''), ...preset};
+  const d = it || {category:'activity', status:'planned', currency:t.currency, date: S.day !== 'all' && S.day !== 'none' ? S.day : (t.start && t.start <= todayS && todayS <= (t.end || t.start) ? todayS : (t.start || '')), ...preset};
   $('#itemTitle').textContent = it ? (it.expense ? 'Edit expense' : 'Edit stop') : (preset.expense ? 'Add expense' : 'Add stop');
   F.reset();
   F.title.value = d.title || ''; F.date.value = d.date || ''; F.time.value = d.time || ''; F.end.value = d.end || '';
