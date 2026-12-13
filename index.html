@@ -1262,6 +1262,8 @@ function drawEki(){
   if(!map.hasLayer(ekiLayer)) ekiLayer.addTo(map);
 }
 map.on('zoomend moveend', drawEki);
+// station page on michi-no-eki.jp: old ids (/view/N) from MLIT data, newer site ids (/views/N) checked by hand
+const ekiInfo = e => e[5] ? `https://www.michi-no-eki.jp/stations/${e[5] >= 18000 ? 'views' : 'view'}/${e[5]}` : '';
 const ekiDir = e => 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(`道の駅 ${e[0].replace(/　/g, ' ')} ${e[1]}`);
 function ekiClick(k, ev){
   const e = EKI[k];
@@ -1270,13 +1272,13 @@ function ekiClick(k, ev){
   const tags = [e[1], e[4] & 1 && '♨ Hot spring', e[4] & 2 && 'Shower', e[4] & 4 && 'EV charging'].filter(Boolean).join(' · ');
   const html = `<div class="eki"><b>道の駅 ${esc(e[0])}</b><small>${esc(tags)}</small>
     <p>Resting overnight in your car is usually fine. No camping (chairs, cooking, tents).${e[4] & 8 ? ' Pin position is approximate.' : ''}</p>
-    ${e[5] ? `<a class="info" href="https://www.michi-no-eki.jp/stations/view/${e[5]}" target="_blank" rel="noopener">Station info ↗</a>` : ''}
+    ${e[5] ? `<a class="info" href="${ekiInfo(e)}" target="_blank" rel="noopener">Station info ↗</a>` : ''}
     <div class="acts"><a class="btn primary" href="${ekiDir(e)}" target="_blank" rel="noopener">Directions</a>${S.canWrite && trip() ? `<button class="btn" data-ekiadd="${k}">Add stop</button>` : ''}</div></div>`;
   L.popup({closeButton:false, autoPanPadding:[20, 90], className:'pp-pop', offset:[0, -4]}).setLatLng([e[2], e[3]]).setContent(html).openOn(map);
 }
 map.getContainer().addEventListener('click', ev => { const b = ev.target.closest('[data-ekiadd]'); if(!b) return; const e = EKI[+b.dataset.ekiadd]; map.closePopup();
   if(phone.matches && mapOpen()) closeMap();
-  openItem(null, {title:`道の駅 ${e[0]}`, place:e[1], category:'stay', lat:e[2], lng:e[3], link: e[5] ? `https://www.michi-no-eki.jp/stations/view/${e[5]}` : ''}); });
+  openItem(null, {title:`道の駅 ${e[0]}`, place:e[1], category:'stay', lat:e[2], lng:e[3], link: ekiInfo(e)}); });
 drawEki();
 // list every stop in a crowded pill; tap one to select it
 function pillList(g, lat, lng){
